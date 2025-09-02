@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deltarune Text RPG</title>
+  <style>
+    body {
+      background-color: #000;
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    
+    #game-container {
+      width: 800px;
+      height: 500px;
+      border: 2px solid #fff;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+    }
+    
+    #text-display {
+      height: 350px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+    
+    #text-display::-webkit-scrollbar {
+      width: 5px;
+    }
+    
+    #text-display::-webkit-scrollbar-thumb {
+      background: #fff;
+    }
+    
+    #options-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .option-button {
+      background-color: #000;
+      color: #fff;
+      border: 1px solid #fff;
+      padding: 8px 15px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-align: left;
+    }
+    
+    .option-button:hover {
+      background-color: #fff;
+      color: #000;
+    }
+    
+    #stats-display {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 1px solid #fff;
+      padding: 10px;
+      font-size: 14px;
+    }
+    
+    .typing-effect {
+      overflow: hidden;
+      border-right: 2px solid #fff;
+      white-space: nowrap;
+      margin: 0;
+      animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+    }
+    
+    @keyframes typing {
+      from { width: 0 }
+      to { width: 100% }
+    }
+    
+    @keyframes blink-caret {
+      from, to { border-color: transparent }
+      50% { border-color: #fff }
+    }
+    
+    .battle-container {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+    
+    .character, .enemy {
+      text-align: center;
+      width: 45%;
+    }
+    
+    .ascii-art {
+      white-space: pre;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    
+    .battle-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    
+    .battle-option {
+      background-color: #000;
+      color: #fff;
+      border: 1px solid #fff;
+      padding: 8px 15px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .battle-option:hover {
+      background-color: #fff;
+      color: #000;
+    }
+    
+    .heart {
+      color: red;
+    }
+    
+    .item-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    
+    .screen-flicker {
+      animation: flicker 0.5s infinite alternate;
+    }
+    
+    @keyframes flicker {
+      from { opacity: 0.8; }
+      to { opacity: 1; }
+    }
+    
+    .crt-lines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 4px;
+      z-index: 1000;
+      pointer-events: none;
+      opacity: 0.2;
+    }
+    
+    .crt-effect {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1001;
+      overflow: hidden;
+    }
+    
+    .crt-effect:before {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 4px;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.2;
+    }
+    
+    .crt-effect:after {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      right: 0;
+      background: rgba(18, 16, 16, 0.1);
+      opacity: 0;
+      z-index: 2;
+      pointer-events: none;
+      animation: flicker 0.15s infinite;
+    }
+    
+    .scanline {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.2) 50%,
+        rgba(0, 0, 0, 0.2)
+      );
+      background-size: 100% 4px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+    
+    .glitch {
+      animation: glitch 1s linear infinite;
+    }
+    
+    @keyframes glitch {
+      2%, 64% {
+        transform: translate(2px, 0) skew(0deg);
+      }
+      4%, 60% {
+        transform: translate(-2px, 0) skew(0deg);
+      }
+      62% {
+        transform: translate(0, 0) skew(5deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div class="crt-lines"></div>
+    <div class="scanline"></div>
+    <div id="stats-display">
+      HP: <span id="hp">20</span>/<span id="max-hp">20</span> | LV: <span id="level">1</span>
+    </div>
+    <div id="text-display"></div>
+    <div id="options-container"></div>
+  </div>
+
+  <script>
+    // Game state
+    const gameState = {
+      player: {
+        name: "Kris",
+        hp: 20,
+        maxHp: 20,
+        level: 1,
+        attack: 5,
+        defense: 2,
+        items: [
+          { name: "Butterscotch Pie", effect: "Heals 40 HP", healing: 40 },
+          { name: "Dark Candy", effect: "Heals 15 HP", healing: 15 },
+          { name: "ReviveMint", effect: "Revives with 10 HP", healing: 10 }
+        ],
+        gold: 50
+      },
+      companions: [
+        {
+          name: "Susie",
+          hp: 25,
+          maxHp: 25,
+          attack: 8,
+          defense: 1,
+          description: "A tough monster with an attitude."
+        },
+        {
+          name: "Ralsei",
+          hp: 15,
+          maxHp: 15,
+          attack: 3,
+          defense: 1,
+          description: "A kind prince from the Dark World."
+        }
+      ],
+      currentScene: "intro",
+      flags: {
+        metRalsei: false,
+        defeatedLancer: false,
+        hasKey: false
+      }
+    };
+
+    // DOM elements
+    const textDisplay = document.getElementById('text-display');
+    const optionsContainer = document.getElementById('options-container');
+    const hpDisplay = document.getElementById('hp');
+    const maxHpDisplay = document.getElementById('max-hp');
+    const levelDisplay = document.getElementById('level');
+
+    // Update stats display
+    function updateStats() {
+      hpDisplay.textContent = gameState.player.hp;
+      maxHpDisplay.textContent = gameState.player.maxHp;
+      levelDisplay.textContent = gameState.player.level;
+    }
+
+    // Text display with typing effect
+    function displayText(text, callback) {
+      const speed = 30; // ms per character
+      let i = 0;
+      textDisplay.innerHTML += '<p class="typing-text"></p>';
+      const typingElement = textDisplay.lastElementChild;
+      
+      function typeWriter() {
+        if (i < text.length) {
+          typingElement.textContent += text.charAt(i);
+          i++;
+          textDisplay.scrollTop = textDisplay.scrollHeight;
+          setTimeout(typeWriter, speed);
+        } else {
+          if (callback) setTimeout(callback, 500);
+        }
+      }
+      
+      typeWriter();
+    }
+
+    // Clear the text display
+    function clearText() {
+      textDisplay.innerHTML = '';
+    }
+
+    // Display options
+    function displayOptions(options) {
+      optionsContainer.innerHTML = '';
+      
+      options.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.className = 'option-button';
+        button.textContent = `${index + 1}. ${option.text}`;
+        button.addEventListener('click', () => {
+          optionsContainer.innerHTML = '';
+          displayText(`> ${option.text}`, () => {
+            option.action();
+          });
+        });
+        optionsContainer.appendChild(button);
+      });
+    }
+
+    // Battle system
+    function startBattle(enemy) {
+      clearText();
+      displayText(`* A wild ${enemy.name} appeared!`, () => {
+        displayBattleOptions(enemy);
+      });
+    }
+
+    function displayBattleOptions(enemy) {
+      const options = [
+        { 
+          text: "FIGHT", 
+          action: () => playerAttack(enemy) 
+        },
+        { 
+          text: "ACT", 
+          action: () => showActOptions(enemy) 
+        },
+        { 
+          text: "ITEM", 
+          action: () => showItemOptions(enemy) 
+        },
+        { 
+          text: "MERCY", 
+          action: () => showMercyOptions(enemy) 
+        }
+      ];
+      
+      displayOptions(options);
+    }
+
+    function playerAttack(enemy) {
+      const damage = Math.max(1, gameState.player.attack - enemy.defense);
+      enemy.hp -= damage;
+      
+      displayText(`* You attacked ${enemy.name} for ${damage} damage!`, () => {
+        if (enemy.hp <= 0) {
+          endBattle(enemy, true);
+        } else {
+          enemyTurn(enemy);
+        }
+      });
+    }
+
+    function showActOptions(enemy) {
+      const actOptions = enemy.acts.map(act => ({
+        text: act.name,
+        action: () => {
+          displayText(act.description, () => {
+            act.effect(enemy);
+            enemyTurn(enemy);
+          });
+        }
+      }));
+      
+      actOptions.push({
+        text: "Back",
+        action: () => displayBattleOptions(enemy)
+      });
+      
+      displayOptions(actOptions);
+    }
+
+    function showItemOptions(enemy) {
+      if (gameState.player.items.length === 0) {
+        displayText("* You have no items.", () => {
+          displayBattleOptions(enemy);
+        });
+        return;
+      }
+      
+      const itemOptions = gameState.player.items.map((item, index) => ({
+        text: `${item.name} - ${item.effect}`,
+        action: () => {
+          gameState.player.hp = Math.min(gameState.player.maxHp, gameState.player.hp + item.healing);
+          gameState.player.items.splice(index, 1);
+          updateStats();
+          
+          displayText(`* You used ${item.name}. You recovered ${item.healing} HP!`, () => {
+            enemyTurn(enemy);
+          });
+        }
+      }));
+      
+      itemOptions.push({
+        text: "Back",
+        action: () => displayBattleOptions(enemy)
+      });
+      
+      displayOptions(itemOptions);
+    }
+
+    function showMercyOptions(enemy) {
+      const mercyOptions = [
+        {
+          text: "Spare",
+          action: () => {
+            if (enemy.canSpare) {
+              displayText(`* You spared ${enemy.name}.`, () => {
+                endBattle(enemy, false);
+              });
+            } else {
+              displayText(`* ${enemy.name} cannot be spared yet.`, () => {
+                displayBattleOptions(enemy);
+              });
+            }
+          }
+        },
+        {
+          text: "Flee",
+          action: () => {
+            if (enemy.canFlee) {
+              displayText("* You ran away.", () => {
+                continueStory();
+              });
+            } else {
+              displayText("* You cannot run from this battle!", () => {
+                displayBattleOptions(enemy);
+              });
+            }
+          }
+        },
+        {
+          text: "Back",
+          action: () => displayBattleOptions(enemy)
+        }
+      ];
+      
+      displayOptions(mercyOptions);
+    }
+
+    function enemyTurn(enemy) {
+      const damage = Math.max(1, enemy.attack - gameState.player.defense);
+      gameState.player.hp -= damage;
+      updateStats();
+      
+      displayText(`* ${enemy.name} attacks you for ${damage} damage!`, () => {
+        if (gameState.player.hp <= 0) {
+          gameOver();
+        } else {
+          displayBattleOptions(enemy);
+        }
+      });
+    }
+
+    function endBattle(enemy, defeated) {
+      if (defeated) {
+        displayText(`* You defeated ${enemy.name}!`, () => {
+          if (enemy.onDefeat) enemy.onDefeat();
+          continueStory();
+        });
+      } else {
+        displayText(`* You spared ${enemy.name}.`, () => {
+          if (enemy.onSpare) enemy.onSpare();
+          continueStory();
+        });
+      }
+    }
+
+    function gameOver() {
+      clearText();
+      displayText("* You lost all your HP...", () => {
+        displayText("\n* GAME OVER", () => {
+          displayOptions([
+            {
+              text: "Try Again",
+              action: () => {
+                gameState.player.hp = gameState.player.maxHp;
+                updateStats();
+                startScene(gameState.currentScene);
+              }
+            }
+          ]);
+        });
+      });
+    }
+
+    // Game scenes
+    const scenes = {
+      intro: {
+        start: () => {
+          clearText();
+          displayText("* Once upon a time, a HUMAN fell into the UNDERGROUND.", () => {
+            displayText("\n* Legends say those who climb Mt. Ebott never return.", () => {
+              displayText("\n* You are Kris, a human who has found themselves in a strange dark world.", () => {
+                displayOptions([
+                  {
+                    text: "Look around",
+                    action: () => {
+                      displayText("* You find yourself in a dark, empty classroom. The chalkboard is blank, and the desks are arranged neatly.", () => {
+                        displayText("\n* Something feels off. This isn't your normal classroom.", () => {
+                          displayOptions([
+                            {
+                              text: "Check the closet",
+                              action: () => scenes.darkCloset.start()
+                            },
+                            {
+                              text: "Look out the window",
+                              action: () => {
+                                displayText("* Outside the window, you see nothing but darkness. It's as if the world beyond this room doesn't exist.", () => {
+                                  displayOptions([
+                                    {
+                                      text: "Check the closet",
+                                      action: () => scenes.darkCloset.start()
+                                    }
+                                  ]);
+                                });
+                              }
+                            }
+                          ]);
+                        });
+                      });
+                    }
+                  },
+                  {
+                    text: "Call for help",
+                    action: () => {
+                      displayText("* You call out, but nobody came.", () => {
+                        displayText("\n* Your voice echoes in the empty classroom.", () => {
+                          displayOptions([
+                            {
+                              text: "Look around",
+                              action: () => {
+                                displayText("* You find yourself in a dark, empty classroom. The chalkboard is blank, and the desks are arranged neatly.", () => {
+                                  displayText("\n* Something feels off. This isn't your normal classroom.", () => {
+                                    displayOptions([
+                                      {
+                                        text: "Check the closet",
+                                        action: () => scenes.darkCloset.start()
+                                      }
+                                    ]);
+                                  });
+                                });
+                              }
+                            }
+                          ]);
+                        });
+                      });
+                    }
+                  }
+                ]);
+              });
+            });
+          });
+        }
+      },
+      
+      darkCloset: {
+        start: () => {
+          gameState.currentScene = "darkCloset";
+          displayText("* You approach the closet at the back of the room. It seems to be emitting a strange darkness.", () => {
+            displayText("\n* The door is slightly ajar.", () => {
+              displayOptions([
+                {
+                  text: "Open the closet",
+                  action: () => {
+                    displayText("* As you pull the door open, you feel yourself being pulled into the darkness.", () => {
+                      displayText("\n* You're falling... falling... falling...", () => {
+                        scenes.darkWorld.start();
+                      });
+                    });
+                  }
+                },
+                {
+                  text: "Step back",
+                  action: () => {
+                    displayText("* You decide not to open the closet, but as you step back, the floor beneath you gives way.", () => {
+                      displayText("\n* You're falling... falling... falling...", () => {
+                        scenes.darkWorld.start();
+                      });
+                    });
+                  }
+                }
+              ]);
+            });
+          });
+        }
+      },
+      
+      darkWorld: {
+        start: () => {
+          gameState.currentScene = "darkWorld";
+          clearText();
+          displayText("* You land with a thud on a soft surface.", () => {
+            displayText("\n* As your eyes adjust, you realize you're in a completely different world.", () => {
+              displayText("\n* The sky is dark, and strange formations loom in the distance.", () => {
+                displayOptions([
+                  {
+                    text: "Explore the area",
+                    action: () => {
+                      displayText("* As you begin to explore, you hear footsteps approaching.", () => {
+                        displayText("\n* A tall, purple monster with an axe emerges from the shadows.", () => {
+                          displayText("\n* \"Hey! Who are you and what are you doing here?\" she demands.", () => {
+                            displayOptions([
+                              {
+                                text: "I'm lost",
+                                action: () => {
+                                  displayText("* \"Lost, huh? Join the club. Name's Susie.\"", () => {
+                                    displayText("\n* Susie looks you up and down.", () => {
+                                      displayText("\n* \"You don't look like you're from around here either. Guess we're in this together.\"", () => {
+                                        scenes.meetRalsei.start();
+                                      });
+                                    });
+                                  });
+                                }
+                              },
+                              {
+                                text: "Who are you?",
+                                action: () => {
+                                  displayText("* \"Me? I'm Susie. Not that it matters in this weird place.\"", () => {
+                                    displayText("\n* Susie looks around suspiciously.", () => {
+                                      displayText("\n* \"I was just in school, and now I'm here. What about you?\"", () => {
+                                        displayOptions([
+                                          {
+                                            text: "Same thing happened to me",
+                                            action: () => {
+                                              displayText("* \"Huh, weird. Guess we're stuck together then.\"", () => {
+                                                scenes.meetRalsei.start();
+                                              });
+                                            }
+                                          }
+                                        ]);
+                                      });
+                                    });
+                                  });
+                                }
+                              }
+                            ]);
+                          });
+                        });
+                      });
+                    }
+                  },
+                  {
+                    text: "Call for help",
+                    action: () => {
+                      displayText("* You call out for help.", () => {
+                        displayText("\n* Your voice echoes in the darkness.", () => {
+                          displayText("\n* You hear footsteps approaching rapidly.", () => {
+                            displayText("\n* A tall, purple monster with an axe emerges from the shadows.", () => {
+                              displayText("\n* \"Would you shut up? You want to attract every monster in this place?\"", () => {
+                                displayText("\n* \"Name's Susie, by the way. And you are?\"", () => {
+                                  displayOptions([
+                                    {
+                                      text: "I'm Kris",
+                                      action: () => {
+                                        displayText("* \"Well, Kris, looks like we're both stuck in this weird place.\"", () => {
+                                          scenes.meetRalsei.start();
+                                        });
+                                      }
+                                    }
+                                  ]);
+                                });
+                              });
+                            });
+                          });
+                        });
+                      });
+                    }
+                  }
+                ]);
+              });
+            });
+          });
+        }
+      },
+      
+      meetRalsei: {
+        start: () => {
+          gameState.currentScene = "meetRalsei";
+          gameState.flags.metRalsei = true;
+          
+          displayText("* As you and Susie try to figure out what to do next, a soft voice calls out.", () => {
+            displayText("\n* \"Hello there! Welcome to the Dark World!\"", () => {
+              displayText("\n* A small, fluffy creature wearing a green hat and robe approaches you.", () => {
+                displayText("\n* \"I'm Ralsei, prince of this kingdom. I've been waiting for you both!\"", () => {
+                  displayOptions([
+                    {
+                      text: "Waiting for us?",
+                      action: () => {
+                        displayText("* \"Yes! The prophecy foretold that two heroes - a human and a monster - would arrive to restore balance to our world.\"", () => {
+                          displayText("\n* Susie scoffs. \"Prophecy? Heroes? Look, we just want to get back home.\"", () => {
+                            displayText("\n* Ralsei looks disappointed but nods. \"I understand. But to return home, you'll need to seal the Eastern Fountain.\"", () => {
+                              displayText("\n* \"And to reach it, you'll have to get past the King and his minions.\"", () => {
+                                scenes.firstBattle.start();
+                              });
+                            });
+                          });
+                        });
+                      }
+                    },
+                    {
+                      text: "What is this place?",
+                      action: () => {
+                        displayText("* \"This is the Dark World, a realm created by the Fountains of Darkness.\"", () => {
+                          displayText("\n* \"Our world is in danger because a second fountain has been created, upsetting the balance.\"", () => {
+                            displayText("\n* \"According to the prophecy, you two are the heroes who will restore balance!\"", () => {
+                              displayText("\n* Susie rolls her eyes. \"We just want to go home, not be heroes.\"", () => {
+                                displayText("\n* Ralsei nods. \"To return home, you must seal the Eastern Fountain. But first, you'll need to get past the King.\"", () => {
+                                  scenes.firstBattle.start();
+                                });
+                              });
+                            });
+                          });
+                        });
+                      }
+                    }
+                  ]);
+                });
+              });
+            });
+          });
+        }
+      },
+      
+      firstBattle: {
+        start: () => {
+          gameState.currentScene = "firstBattle";
+          
+          displayText("* As Ralsei finishes explaining, a small, round enemy bounces into view.", () => {
+            displayText("\n* \"Halt! Intruders! The King will hear about this!\"", () => {
+              displayText("\n* Ralsei whispers to you, \"This is a Rudinn, one of the King's minions. I'll teach you how to fight... or rather, how to resolve conflict peacefully!\"", () => {
+                
+                const rudinn = {
+                  name: "Rudinn",
+                  hp: 15,
+                  maxHp: 15,
+                  attack: 4,
+                  defense: 1,
+                  canSpare: false,
+                  canFlee: true,
+                  acts: [
+                    {
+                      name: "Check",
+                      description: "* RUDINN - AT 4 DF 1\n* This diamond-shaped creature loves to collect shiny things.",
+                      effect: (enemy) => {}
+                    },
+                    {
+                      name: "Compliment",
+                      description: "* You tell Rudinn that its diamonds are beautiful.\n* Rudinn blushes and becomes a bit less aggressive.",
+                      effect: (enemy) => {
+                        enemy.canSpare = true;
+                      }
+                    },
+                    {
+                      name: "Threaten",
+                      description: "* You threaten Rudinn.\n* It seems scared but also more alert.",
+                      effect: (enemy) => {
+                        enemy.attack -= 1;
+                        enemy.defense += 1;
+                      }
+                    }
+                  ],
+                  onDefeat: () => {
+                    gameState.player.gold += 20;
+                  },
+                  onSpare: () => {
+                    gameState.player.gold += 10;
+                  }
+                };
+                
+                startBattle(rudinn);
+              });
+            });
+          });
+        }
+      }
+    };
+
+    // Start the game
+    function startGame() {
+      updateStats();
+      scenes.intro.start();
+    }
+
+    // Continue the story after battle or other interruptions
+    function continueStory() {
+      if (gameState.currentScene === "firstBattle") {
+        displayText("* Ralsei claps his hands. \"Well done! That's how we handle conflicts in the Dark World.\"", () => {
+          displayText("\n* Susie grumbles, \"I would have just smashed it.\"", () => {
+            displayText("\n* Ralsei looks concerned. \"Violence isn't always the answer, Susie.\"", () => {
+              displayText("\n* \"Now, let's continue our journey to the Eastern Fountain!\"", () => {
+                displayOptions([
+                  {
+                    text: "Continue the journey",
+                    action: () => {
+                      displayText("* You decide to continue your adventure in the Dark World...", () => {
+                        displayText("\n* To be continued...", () => {
+                          displayOptions([
+                            {
+                              text: "Play again",
+                              action: () => {
+                                gameState.player.hp = gameState.player.maxHp;
+                                updateStats();
+                                startGame();
+                              }
+                            }
+                          ]);
+                        });
+                      });
+                    }
+                  }
+                ]);
+              });
+            });
+          });
+        });
+      }
+    }
+
+    // Start the game when the page loads
+    window.onload = startGame;
+  </script>
+</body>
+</html>
+

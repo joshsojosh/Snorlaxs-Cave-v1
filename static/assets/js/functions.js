@@ -920,3 +920,7 @@ function setImageBackground () {
         localStorage.setItem("backgroundImage", url);
         window.location.reload();
     }
+
+function deltarune() {
+    window.location.href = '/deltarune-text-rpg.html';
+}
